@@ -158,10 +158,10 @@ class PythonBidi:
         "RLI": "\u2067", "FSI": "\u2068", "PDI": "\u2069",
     }  # fmt: skip
     # X is the character. These texts, with the direction of the paragraph, are
-    # enough to tell each type from the others that change the order. Three
-    # differences do not show: R and AL, ES and CS, and WS, ON and PDI.
+    # enough to tell the types from each other. Only WS, ON and PDI look alike.
     AROUND = [
         ("bX\u05d1", "L"), ("bX\u05d1", "R"), ("\u05d1X2", "L"), ("2X3\u05d1", "L"), ("\u05d1X2X3", "R"),
+        ("X%2", "R"), ("\u0663X\u0664", "R"),
     ]  # fmt: skip
 
     def __init__(self, get_display, types):
