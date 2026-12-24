@@ -89,6 +89,42 @@ BidiComparison >> hasAnswerOfPythonBidi [
 ]
 
 { #category : 'known differences' }
+BidiComparison >> hasContextBeforeIsolate [
+	"Rule N0 can give a pair of brackets the direction of the last strong type before it. When an isolate is between the two, python-bidi takes the first strong type of the text before the isolate, and not the last."
+
+	| resolver |
+	resolver := BidiResolver on: self string level: requestedLevel.
+	resolver ruleX1.
+	^ resolver isolatingRunSequences anySatisfy: [ :sequence |
+			  sequence gather.
+			  self hasContextBeforeIsolateIn: sequence of: resolver ]
+]
+
+{ #category : 'known differences' }
+BidiComparison >> hasContextBeforeIsolateIn: sequence of: resolver [
+	"Look only at the pairs that take the direction of what is before them. After rule N0, the types before a pair are those that the rule saw for this pair."
+
+	| pairs |
+	sequence
+		ruleW1;
+		ruleW2;
+		ruleW3;
+		ruleW4;
+		ruleW5;
+		ruleW6;
+		ruleW7.
+	pairs := sequence bracketPairs select: [ :pair | pair hasStrong and: [ (pair hasStrong: sequence embeddingType) not ] ].
+	sequence ruleN0.
+	^ pairs anySatisfy: [ :pair |
+			  | context |
+			  context := (1 to: pair opening - 1) findLast: [ :index | (sequence types at: index) <= AN ].
+			  context > 0 and: [
+					  (context + 1 to: pair opening - 1) anySatisfy: [ :index |
+							  ((resolver types at: (sequence positionAt: index)) between: LRI and: FSI) and: [
+								  (sequence positionAt: index + 1) - (sequence positionAt: index) > 1 ] ] ] ]
+]
+
+{ #category : 'known differences' }
 BidiComparison >> hasOneDirection: aLine [
 
 	| shownPlaces |
@@ -97,12 +133,33 @@ BidiComparison >> hasOneDirection: aLine [
 ]
 
 { #category : 'known differences' }
+BidiComparison >> hasOverriddenPairAt: places types: types [
+	"True when a bracket is closed by a later one, and at least one of the two is inside an override. The types are those that rule X1 leaves: ON for a bracket outside overrides."
+
+	| characters openings |
+	characters := BidiCharacters current.
+	openings := Dictionary new.
+	places do: [ :place |
+			| codePoint isOverridden |
+			codePoint := codePoints at: place.
+			isOverridden := (types at: place) ~= ON.
+			(characters isBracket: codePoint) ifTrue: [
+					(characters identityOfOpening: codePoint)
+						ifNotNil: [ :identity | openings at: identity put: (isOverridden or: [ openings at: identity ifAbsent: [ false ] ]) ]
+						ifNil: [
+								openings
+									at: (characters identityOfClosing: codePoint)
+									ifPresent: [ :isOpeningOverridden | (isOverridden or: [ isOpeningOverridden ]) ifTrue: [ ^ true ] ] ] ] ].
+	^ false
+]
+
+{ #category : 'known differences' }
 BidiComparison >> isKnownDifferenceFromICU [
-	"ICU leaves rule N0 or rule X6a on some characters: see marksAfterBrackets and overriddenIsolates. True when each difference is at one of them. For a line of one direction ICU answers no levels, so there the line must have one of them."
+	"ICU leaves rule N0 or rule X6a on some characters, and definitions BD14 and BD15 on some brackets: see marksAfterBrackets, overriddenIsolates and overriddenBrackets. True when each difference is at one of them. For a line of one direction ICU answers no levels, so there the line must have one of them."
 
 	| places |
 	self paragraph level = level ifFalse: [ ^ false ].
-	places := self marksAfterBrackets , self overriddenIsolates.
+	places := self marksAfterBrackets , self overriddenIsolates , self overriddenBrackets.
 	^ self lines allSatisfy: [ :line |
 			  (line start to: line stop) allSatisfy: [ :index |
 					  | expected |
@@ -116,17 +173,24 @@ BidiComparison >> isKnownDifferenceFromICU [
 
 { #category : 'known differences' }
 BidiComparison >> isKnownDifferenceFromPythonBidi [
-	"python-bidi does not reorder a line at all when none of its levels is odd before rule L1. In a paragraph from right to left, that rule can still make some odd: those of the separators, and of the white space at the end."
+	"See isReorderedOnlyByRuleL1 and hasContextBeforeIsolate."
 
-	| paragraph |
-	paragraph := self paragraph.
-	^ paragraph level = 1 and: [ (paragraph levels allSatisfy: [ :each | each even ]) and: [ paragraph line levels includes: 1 ] ]
+	^ self isReorderedOnlyByRuleL1 or: [ self hasContextBeforeIsolate ]
 ]
 
 { #category : 'testing' }
 BidiComparison >> isRemoved: codePoint [
 
 	^ #( BN LRE RLE LRO RLO PDF ) includes: (BidiCharacters current typeNameOf: codePoint)
+]
+
+{ #category : 'known differences' }
+BidiComparison >> isReorderedOnlyByRuleL1 [
+	"python-bidi does not reorder a line at all when none of its levels is odd before rule L1. In a paragraph from right to left, that rule can still make some odd: those of the separators, and of the white space at the end."
+
+	| paragraph |
+	paragraph := self paragraph.
+	^ paragraph level = 1 and: [ (paragraph levels allSatisfy: [ :each | each even ]) and: [ paragraph line levels includes: 1 ] ]
 ]
 
 { #category : 'accessing' }
@@ -155,6 +219,21 @@ BidiComparison >> numbersIn: aString [
 	"An x is nil."
 
 	^ aString substrings collect: [ :each | each = 'x' ifFalse: [ each asInteger ] ]
+]
+
+{ #category : 'known differences' }
+BidiComparison >> overriddenBrackets [
+	"Answer the places that a bracket inside an override can change. The override gives the bracket a direction, so definitions BD14 and BD15 no longer count it as a bracket. ICU still makes a pair with it, and that pair can change each neutral character of the same isolating run sequence."
+
+	| resolver |
+	resolver := BidiResolver on: self string level: requestedLevel.
+	resolver ruleX1.
+	^ Array streamContents: [ :stream |
+			  resolver isolatingRunSequences do: [ :sequence |
+					  | places |
+					  sequence gather.
+					  places := (1 to: sequence size) collect: [ :index | sequence positionAt: index ].
+					  (self hasOverriddenPairAt: places types: resolver types) ifTrue: [ stream nextPutAll: places ] ] ]
 ]
 
 { #category : 'known differences' }

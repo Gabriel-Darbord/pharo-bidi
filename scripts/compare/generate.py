@@ -10,7 +10,11 @@ too, for each paragraph as one line: it cannot cut a paragraph into lines.
 
 The characters are only those that this ICU knows, and to which it gives the
 same type and the same bracket as the files in data/. The others are named on
-standard error. A line of the output has these fields, separated by semicolons:
+standard error. python-bidi has its own data, often of another version of
+Unicode, so it is asked only about paragraphs whose characters it treats like
+older characters of the same type.
+
+A line of the output has these fields, separated by semicolons:
 
 - the code points of the paragraph, in hexadecimal;
 - the level that was asked for: 0, 1, or - when the first letter tells;
@@ -22,7 +26,7 @@ standard error. A line of the output has these fields, separated by semicolons:
 - the index of the characters from left to right, line after line, from 0,
   without those that rule X9 removes;
 - the characters in the order in which python-bidi shows them, without those
-  that rule X9 removes, or nothing.
+  that rule X9 removes, or nothing when it was not asked.
 """
 
 import argparse
@@ -48,7 +52,7 @@ def fields_of(path):
         if len(fields) > 1:
             ends = [int(end, 16) for end in fields[0].split("..")]
             for code in range(ends[0], ends[-1] + 1):
-                yield code, fields[1]
+                yield code, fields[1:]
 
 
 class ICU:
@@ -90,8 +94,8 @@ class ICU:
     def characters(self):
         """Answer the characters that ICU and the files know in the same way, by
         type, the brackets, and the characters that differ."""
-        types_here = dict(fields_of("extracted/DerivedBidiClass.txt"))
-        brackets_here = {code: int(other, 16) for code, other in fields_of("BidiBrackets.txt")}
+        types_here = {code: kind for code, (kind,) in fields_of("extracted/DerivedBidiClass.txt")}
+        brackets_here = {code: int(fields[0], 16) for code, fields in fields_of("BidiBrackets.txt")}
         types, brackets, others = {}, [], []
         for code in range(0x110000):
             if 0xD800 <= code <= 0xDFFF or self.function("u_charType")(code) == 0:
@@ -144,6 +148,51 @@ class ICU:
         return paragraph_level, levels, order
 
 
+class PythonBidi:
+    """python-bidi, and the characters that it does not know as the files do."""
+
+    # An old character of each type, that every version of Unicode knows.
+    KNOWN = {
+        "L": "a", "R": "\u05d0", "AL": "\u0627", "EN": "1", "AN": "\u0661", "ES": "+", "ET": "$",
+        "CS": ",", "NSM": "\u0300", "ON": "&", "WS": " ", "S": "\t", "LRI": "\u2066",
+        "RLI": "\u2067", "FSI": "\u2068", "PDI": "\u2069",
+    }  # fmt: skip
+    # X is the character. These texts, with the direction of the paragraph, are
+    # enough to tell each type from the others that change the order. Three
+    # differences do not show: R and AL, ES and CS, and WS, ON and PDI.
+    AROUND = [
+        ("bX\u05d1", "L"), ("bX\u05d1", "R"), ("\u05d1X2", "L"), ("2X3\u05d1", "L"), ("\u05d1X2X3", "R"),
+    ]  # fmt: skip
+
+    def __init__(self, get_display, types):
+        self.get_display = get_display
+        self.unknown = set()
+        for kind, codes in types.items():
+            if kind in self.KNOWN:
+                wanted = self.places_of(self.KNOWN[kind])
+                self.unknown.update(code for code in codes if self.places_of(chr(code)) != wanted)
+        # The characters around X are old ones, and hide the place of the X.
+        self.unknown -= {ord(each) for text, _ in self.AROUND for each in text}
+        for code, (other, side) in fields_of("BidiBrackets.txt"):
+            if side == "o" and self.shown_pair(chr(code), chr(int(other, 16))) != self.shown_pair("(", ")"):
+                self.unknown.update((code, int(other, 16)))
+
+    def places_of(self, character):
+        return [
+            self.get_display(text.replace("X", character), base_dir=side).replace(character, "X")
+            for text, side in self.AROUND
+        ]
+
+    def shown_pair(self, opening, closing):
+        shown = self.get_display("a" + opening + "b\u05d0" + closing + "c", base_dir="R")
+        return shown.replace(opening, "(").replace(closing, ")")
+
+    def show(self, text, level):
+        if any(ord(character) in self.unknown for character in text):
+            return ""
+        return self.get_display(text, base_dir={DEFAULT_LEVEL: None, 0: "L", 1: "R"}[level])
+
+
 def random_text(types, brackets):
     """Mix some types, each as often as another, so that rare ones are not rare."""
     kinds = random.sample(sorted(types), random.randint(2, 8))
@@ -175,6 +224,9 @@ def main():
     types, brackets, others = icu.characters()
     print("Left out:", " ".join("%X" % code for code in others) or "none", file=sys.stderr)
     types.pop("B")
+    python_bidi = PythonBidi(get_display, types) if get_display else None
+    if python_bidi:
+        print("Not known to python-bidi:", len(python_bidi.unknown), "characters", file=sys.stderr)
     sys.stdout.reconfigure(newline="\n")
     for _ in range(options.count):
         text = random_text(types, brackets)
@@ -182,9 +234,7 @@ def main():
         cuts = random.sample(range(1, len(text)), min(len(text) - 1, random.randint(0, 4)))
         ends = sorted(cuts) + [len(text)]
         level, levels, order = icu.resolve(text, asked, ends)
-        shown = ""
-        if get_display:
-            shown = get_display(text, base_dir={DEFAULT_LEVEL: None, 0: "L", 1: "R"}[asked])
+        shown = python_bidi.show(text, asked) if python_bidi else ""
         print(
             " ".join("%X" % ord(each) for each in text),
             "-" if asked == DEFAULT_LEVEL else asked,

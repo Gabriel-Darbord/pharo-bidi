@@ -48,15 +48,19 @@ programs:
 The characters are those that ICU knows and to which it gives the same type as
 Unicode 18.0.0. Characters that rule X9 removes are left out, because the standard
 gives them no place. For a line with only one direction, ICU answers no levels, so
-there only the order is compared.
+there only the order is compared. python-bidi is not asked about a paragraph
+with a character that is too new for it.
 
-78 answers differ, and each one was explained. The tests accept only these causes:
+78 answers differ. We then compared 400,000 other paragraphs, and found two more
+causes. Each difference was explained, and the tests accept only these causes:
 
-| Program | Differs | Cause |
+| Program | Differs in the first 100,000 | Cause |
 |---|--:|---|
 | ICU | 10 | A nonspacing mark after a bracket. Rule N0 gives it the direction of the bracket. ICU does not for each of them. |
 | ICU | 2 | An isolate mark with no partner inside an override. Rule X6a gives it the direction of the override. ICU keeps it neutral. |
+| ICU | 0 | A bracket inside an override. The override makes it a letter, so by definitions BD14 and BD15 it has no partner. ICU makes a pair with it. |
 | python-bidi | 66 | A paragraph from right to left where only rule L1 makes a level odd. python-bidi does not reorder such a line at all. |
+| python-bidi | 0 | A pair of brackets after an isolate. Rule N0 can give it the direction of the last letter before it. When that letter is before the isolate, python-bidi takes the first letter there, and not the last. |
 
 To repeat it, with other random paragraphs if you want (`--seed`):
 
@@ -68,7 +72,8 @@ python scripts/compare/generate.py 100000 > cases.txt
 Then run `BidiComparisonTest` in an image that was started with the environment
 variable `BIDI_CASES`, the path of this file. Without the variable the test is
 skipped. The optional workflow of the repository does it for each change, with
-the ICU of its system.
+the ICU of its system. That ICU can know more characters, so the paragraphs and
+the number of differences are not the same there.
 
 ## A browser
 
