@@ -61,10 +61,11 @@ BidiLine >> caretAt: index isAfterCharacter: aBoolean [
 
 { #category : 'caret' }
 BidiLine >> caretAtVisualIndex: visualIndex onRight: aBoolean [
-	"Answer the caret for a click on the character at this place on the line, in its right half or in its left half. When a caret cannot stand there, as inside a letter with its marks, it goes to that side of the whole letter."
+	"Answer the caret for a click on the character at this place on the line, in its right half or in its left half. When a caret cannot stand there, as inside a letter with its marks, it goes to that side of the whole letter. On a line feed it is the last caret."
 
 	| index |
 	index := self stringIndexAt: visualIndex.
+	index > self endOfText ifTrue: [ ^ self lastCaret ].
 	^ aBoolean = (self levelAt: index) odd
 		  ifTrue: [ self caretAt: (self caretStopBefore: index) isAfterCharacter: false ]
 		  ifFalse: [ self caretAt: (self caretStopAfter: index) isAfterCharacter: true ]
@@ -103,6 +104,23 @@ BidiLine >> caretsAt: index [
 					  other } ]
 ]
 
+{ #category : 'accessing' }
+BidiLine >> endOfText [
+	"Answer the place of the last character before the one that ends the line, such as a line feed. A space where the line was cut is a part of the text."
+
+	| end |
+	end := paragraph endOfText min: stop.
+	self endsWithLineSeparator ifTrue: [ end := end - 1 ].
+	^ end max: start - 1
+]
+
+{ #category : 'testing' }
+BidiLine >> endsWithLineSeparator [
+	"Answer whether the line was cut after a character that ends a line but not the paragraph: LINE SEPARATOR, and the old line tabulation and form feed."
+
+	^ (stop between: start and: paragraph stop - 1) and: [ #( 16r2028 16rB 16rC ) includes: (paragraph string at: stop) asInteger ]
+]
+
 { #category : 'caret' }
 BidiLine >> firstCaret [
 	"Answer the caret at the beginning of the line: at the left when the paragraph is from left to right, and otherwise at the right."
@@ -118,9 +136,11 @@ BidiLine >> includesPlace: index [
 
 { #category : 'caret' }
 BidiLine >> isCaretStop: index [
-	"The two ends of the line are always places for a caret."
+	"The two ends of the line are always places for a caret. The end is before a line feed: the place after it is the beginning of the next line."
 
-	^ (index > start and: [ index <= stop ]) not or: [ paragraph isCaretStop: index ]
+	index <= start ifTrue: [ ^ true ].
+	index > self endOfText ifTrue: [ ^ index = (self endOfText + 1) ].
+	^ paragraph isCaretStop: index
 ]
 
 { #category : 'private' }
@@ -132,9 +152,9 @@ BidiLine >> isWhiteSpaceType: aType [
 
 { #category : 'caret' }
 BidiLine >> lastCaret [
-	"Answer the caret at the end of the line."
+	"Answer the caret at the end of the line. When a line feed ends the line, it is before the line feed, so that text that is typed there stays on the line."
 
-	^ self caretAt: stop + 1 isAfterCharacter: false
+	^ self caretAt: self endOfText + 1 isAfterCharacter: false
 ]
 
 { #category : 'caret' }

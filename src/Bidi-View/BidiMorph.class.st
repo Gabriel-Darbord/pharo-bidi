@@ -9,7 +9,7 @@ I show a text in its right order, with a caret and a selection. The text cannot 
 - A click puts the caret, and moving the mouse with the button down selects. The selection is one piece of the string, so on the screen it can have several pieces.
 - Where the direction changes, the caret has two places. I show the other one as a grey line.
 - `showsMarks: true` shows the invisible characters with their names.
-- A new width cuts the text into new lines.
+- A new width cuts the text into new lines, and I am never lower than they need.
 
 The font must have the letters. The fonts that come with Pharo have no Arabic and no Hebrew ones. `FreeTypeFontProvider current updateFromSystem` finds those of the system, and then `defaultFont` on my class side takes one of them.
 "
@@ -105,9 +105,10 @@ BidiMorph >> caretInNewLines [
 
 { #category : 'drawing' }
 BidiMorph >> drawCaretsOn: aCanvas at: origin [
+	"The same place on the line can be after one character and before the next one, so compare the places and not the carets."
 
 	(caret line caretsAt: caret index) do: [ :each |
-			aCanvas fillRectangle: ((layout rectangleOfCaret: each) translateBy: origin) color: (each = caret
+			aCanvas fillRectangle: ((layout rectangleOfCaret: each) translateBy: origin) color: (each visualIndex = caret visualIndex
 					 ifTrue: [ Color black ]
 					 ifFalse: [ Color gray ]) ]
 ]
@@ -126,14 +127,14 @@ BidiMorph >> drawOn: aCanvas [
 
 { #category : 'geometry' }
 BidiMorph >> extent: aPoint [
-	"A new width cuts the text into new lines."
+	"A new width cuts the text into new lines. The height is never less than these lines need."
 
-	| newWidth |
-	super extent: aPoint.
-	newWidth := self width - (2 * self margin) max: 1.
-	newWidth = layout width ifTrue: [ ^ self ].
-	layout width: newWidth.
-	self caretInNewLines
+	| newWidth isNewWidth |
+	newWidth := aPoint x rounded - (2 * self margin) max: 1.
+	isNewWidth := newWidth ~= layout width.
+	isNewWidth ifTrue: [ layout width: newWidth ].
+	super extent: aPoint x @ (aPoint y max: layout height + (2 * self margin)).
+	isNewWidth ifTrue: [ self caretInNewLines ]
 ]
 
 { #category : 'private' }
@@ -193,9 +194,13 @@ BidiMorph >> mouseMove: anEvent [
 
 { #category : 'selection' }
 BidiMorph >> selectFrom: first to: last [
+	"The caret stays on the line of the last character, but after a line feed it is on the next line."
 
+	| line |
 	self caret: ((layout lineAtIndex: first) line caretAt: first).
-	self selectTo: ((layout lineAtIndex: last) line caretAt: last + 1)
+	line := (layout lineAtIndex: last) line.
+	(line isCaretStop: last + 1) ifFalse: [ line := (layout lineAtIndex: last + 1) line ].
+	self selectTo: (line caretAt: last + 1)
 ]
 
 { #category : 'selection' }

@@ -196,7 +196,7 @@ BidiTextLayout >> makeLines [
 	| top |
 	top := 0.
 	^ Array streamContents: [ :stream |
-			  text paragraphs do: [ :paragraph |
+			  text paragraphsForEditor do: [ :paragraph |
 					  (paragraph linesEndingAt: (cutBlock value: paragraph)) do: [ :line |
 							  stream nextPut: (BidiLineLayout on: line in: self top: top).
 							  top := top + self lineHeight ] ] ]

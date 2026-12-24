@@ -50,8 +50,14 @@ BidiRandomLinesTest >> randomLinesDo: aBlock [
 
 { #category : 'accessing' }
 BidiRandomLinesTest >> randomString [
+	"Some paragraphs end with a line feed, or with a carriage return and a line feed."
 
-	^ (1 to: (random nextInteger: 60)) collect: [ :index | (self alphabet atRandom: random) asCharacter ] as: String
+	| end |
+	end := {
+		       String empty.
+		       String lf.
+		       String crlf } atRandom: random.
+	^ ((1 to: (random nextInteger: 60)) collect: [ :index | (self alphabet atRandom: random) asCharacter ] as: String) , end
 ]
 
 { #category : 'running' }
@@ -85,10 +91,26 @@ BidiRandomLinesTest >> testCaretsTouchTheirCharacters [
 						          ifFalse: [ line firstCaret visualIndex ].
 					after := index <= line stop
 						         ifTrue: [ (line visualIndexOf: index) + ((line levelAt: index) bitAnd: 1) ]
-						         ifFalse: [ line lastCaret visualIndex ].
+						         ifFalse: [ (line caretAt: index isAfterCharacter: false) visualIndex ].
 					self assertCollection: ((line caretsAt: index) collect: [ :each | each visualIndex ] as: Set) hasSameElements: {
 							before.
 							after } asSet ] ]
+]
+
+{ #category : 'tests' }
+BidiRandomLinesTest >> testClicksAndKeysStayBeforeTheLineFeed [
+	"No click and no end of a line gives a place after the line feed."
+
+	self randomLinesDo: [ :line |
+			| last |
+			last := line endOfText + 1.
+			self assert: line lastCaret index equals: last.
+			1 to: line size do: [ :visualIndex |
+					#( true false ) do: [ :onRight |
+							| caret |
+							caret := line caretAtVisualIndex: visualIndex onRight: onRight.
+							self assert: (caret index between: line start and: last).
+							self assert: (line isCaretStop: caret index) ] ] ]
 ]
 
 { #category : 'tests' }

@@ -12,7 +12,7 @@ code problems first description. ""'RLO changes the order of the text after its 
 I say three things:
 
 - an explicit mark, such as RLO, has an effect outside the comment or the string where it stands. Section 5.1.6 of UTS #55 asks for this warning.
-- an invisible character stands outside comments and strings. Pharo does not compile such code.
+- an invisible character stands outside comments and strings. Pharo compiles such code when the character is a letter, such as HANGUL FILLER: a variable can then have a name that nobody sees.
 - the parts of a line are shown in another order than they have, or one inside another. This also happens without any mark, for example in an array of two Hebrew strings.
 
 A mark whose effect stays inside its comment or its string is no problem. To see all marks, ask `marks`.
@@ -84,6 +84,13 @@ BidiCode >> atoms [
 	^ (BidiCodeScanner on: source) atoms
 ]
 
+{ #category : 'testing' }
+BidiCode >> canHaveProblems [
+	"A string whose characters all have one byte has no letter from right to left, and SOFT HYPHEN is the only invisible character that it can hold."
+
+	^ source isWideString or: [ source includes: 16rAD asCharacter ]
+]
+
 { #category : 'accessing' }
 BidiCode >> marks [
 	"Answer all invisible characters of the source, also those that are no problem."
@@ -117,9 +124,9 @@ BidiCode >> problemAt: aMark description: aFormat [
 
 { #category : 'checking' }
 BidiCode >> problems [
-	"A string whose characters all have one byte has no letter from right to left and no mark that could be a problem."
+	"Most sources need no look at each character: see `canHaveProblems`."
 
-	source isWideString ifFalse: [ ^ #(  ) ].
+	self canHaveProblems ifFalse: [ ^ #(  ) ].
 	^ isCode
 		  ifTrue: [ self problemsOfCode ]
 		  ifFalse: [

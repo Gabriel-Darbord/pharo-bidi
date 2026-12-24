@@ -53,8 +53,10 @@ It reports three things.
 
 1. **A mark acts outside its comment or its string.** This is the attack of
    "Trojan Source". Section 5.1.6 of UTS #55 asks for this warning.
-2. **An invisible character is outside comments and strings.** Pharo does not
-   compile such code, but a file or a review can have it.
+2. **An invisible character is outside comments and strings.** Pharo refuses
+   most of them, but a file or a review can have them. It accepts those that are
+   letters, such as HANGUL FILLER (U+3164): a variable can then have a name that
+   nobody sees.
 3. **The parts of a line are shown in another order.** This happens without any
    mark. In an array of two Hebrew strings, the second string is shown first.
    The code is honest, but a reader can be wrong about it.
@@ -74,7 +76,7 @@ BidiCode problemsInSystem
 
 UTS #55 also proposes to put invisible marks between the words of code, so that
 it is shown in the right order. This is not possible in Pharo: its compiler
-accepts no such mark outside comments and strings.
+accepts no direction mark outside comments and strings.
 
 ## What is not found
 

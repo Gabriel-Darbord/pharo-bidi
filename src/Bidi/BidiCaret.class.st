@@ -83,7 +83,7 @@ BidiCaret >> hash [
 
 { #category : 'accessing' }
 BidiCaret >> index [
-	"Answer the place in the string: the caret is before the character with this index. At the end of the line it is one more than that of the last character."
+	"Answer the place in the string: the caret is before the character with this index. At the end of the line it is the place of the line feed, or one more than that of the last character when there is no line feed."
 
 	^ index
 ]

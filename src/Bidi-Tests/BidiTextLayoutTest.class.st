@@ -15,6 +15,34 @@ BidiTextLayoutTest >> layoutOf: aString width: anInteger [
 	^ BidiTextLayout on: aString font: StandardFonts defaultFont width: anInteger
 ]
 
+{ #category : 'helpers' }
+BidiTextLayoutTest >> placesFrom: aCaret in: aLayout with: aSelector [
+	"Answer the places in the string where the caret goes when the key is pressed again and again."
+
+	| caret |
+	caret := aCaret.
+	^ Array streamContents: [ :stream |
+			  [ caret isNotNil ] whileTrue: [
+					  stream nextPut: caret index.
+					  caret := aLayout perform: aSelector with: caret ] ]
+]
+
+{ #category : 'tests' }
+BidiTextLayoutTest >> testCaretGoesOverALineFeed [
+	"Each press goes to another place, over the end of the line too, and all places are reached."
+
+	| layout hebrew |
+	hebrew := BidiSamples hebrewArticle first: 3.
+	layout := self layoutOf: 'abc' , String lf , 'def' width: 1000.
+	self assert: (self placesFrom: layout lines last line lastCaret in: layout with: #caretLeftOf:) equals: #( 8 7 6 5 4 3 2 1 ).
+	self assert: (self placesFrom: layout lines first line firstCaret in: layout with: #caretRightOf:) equals: #( 1 2 3 4 5 6 7 8 ).
+	layout := self layoutOf: 'abc' , String crlf , 'def' width: 1000.
+	self assert: (self placesFrom: layout lines last line firstCaret in: layout with: #caretLeftOf:) equals: #( 6 4 3 2 1 ).
+	layout := self layoutOf: hebrew , String lf , hebrew width: 1000.
+	self assert: (self placesFrom: layout lines last line lastCaret in: layout with: #caretRightOf:) equals: #( 8 7 6 5 4 3 2 1 ).
+	self assert: (self placesFrom: layout lines first line firstCaret in: layout with: #caretLeftOf:) equals: #( 1 2 3 4 5 6 7 8 )
+]
+
 { #category : 'tests' }
 BidiTextLayoutTest >> testCaretGoesOverAllLines [
 	"Left again and again goes over every line, and stops at the end of the text."
@@ -57,6 +85,15 @@ BidiTextLayoutTest >> testCaretUpAndDown [
 ]
 
 { #category : 'tests' }
+BidiTextLayoutTest >> testClickAfterTheEndOfALine [
+
+	| layout |
+	layout := self layoutOf: 'abc' , String lf , 'def' width: 1000.
+	self assert: (layout caretAt: 400 @ 2) index equals: 4.
+	self assert: (layout caretAt: 400 @ (layout lineHeight + 2)) index equals: 8
+]
+
+{ #category : 'tests' }
 BidiTextLayoutTest >> testCutLinesWith [
 
 	| layout |
@@ -74,6 +111,41 @@ BidiTextLayoutTest >> testEmptyText [
 	self assertEmpty: (layout rectanglesFrom: 1 to: 0).
 	self assert: layout lines size equals: 1.
 	self assert: (layout caretAt: 50 @ 5) index equals: 1
+]
+
+{ #category : 'tests' }
+BidiTextLayoutTest >> testLineAfterTheLastLineFeed [
+	"After Enter at the end of the text, the caret is on a new line that is empty."
+
+	{
+		String lf.
+		String cr.
+		String crlf } do: [ :end |
+			| layout last |
+			layout := self layoutOf: 'abc' , end width: 1000.
+			last := layout text string size + 1.
+			self assert: layout lines size equals: 2.
+			self assert: layout height equals: 2 * layout lineHeight.
+			self assert: (layout lineAtIndex: last) identicalTo: layout lines last.
+			self assert: (layout caretAt: 5 @ (layout lineHeight + 2)) index equals: last.
+			self assert: (layout rectangleOfCaret: (layout lines last line caretAt: last)) origin equals: 0 @ layout lineHeight.
+			self assert: (layout caretBelow: (layout lines first line caretAt: 2)) index equals: last.
+			self assert: (self placesFrom: layout lines last line firstCaret in: layout with: #caretLeftOf:) equals: {
+					last.
+					4.
+					3.
+					2.
+					1 } ]
+]
+
+{ #category : 'tests' }
+BidiTextLayoutTest >> testLineAfterTheLastLineFeedFromRightToLeft [
+	"The empty line takes the direction that was asked for all paragraphs."
+
+	| layout |
+	layout := BidiTextLayout onText: (BidiText on: 'abc' , String lf level: 1) font: StandardFonts defaultFont width: 200.
+	self assert: layout lines size equals: 2.
+	self assert: (layout rectangleOfCaret: layout lines last line firstCaret) left equals: 200
 ]
 
 { #category : 'tests' }

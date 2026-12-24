@@ -20,6 +20,21 @@ text := BidiText on: BidiSamples hebrewArticle , String cr , BidiSamples titleIn
 text paragraphs collect: [ :each | each linesEndingAt: #(  ) ]
 ```
 
+When a line feed ends the text, an editor shows an empty line after it, and the
+caret goes there after Enter. For UAX #9 nothing comes after that line feed, so
+`paragraphs` does not have the empty line. `paragraphsForEditor` has it, and
+`BidiTextLayout` uses it:
+
+```smalltalk
+| text |
+text := BidiText on: 'abc' , String lf.
+text paragraphs size. "1"
+text paragraphsForEditor size. "2"
+```
+
+The direction of an empty paragraph is from left to right, unless you give a
+level to `BidiText class>>on:level:`.
+
 ## The caret
 
 A caret is between two characters. Where the direction changes, one place in the
@@ -66,6 +81,21 @@ to left, and to the line before when it is from left to right. See
 
 `firstCaret` and `lastCaret` are for Home and End. `leftmostCaret` and
 `rightmostCaret` are the ends on the screen.
+
+A line feed is a character of the line that it ends. The last caret is before
+it, so text that is typed after End stays on the line. The place after the line
+feed is the beginning of the next line:
+
+```smalltalk
+| lines |
+lines := (BidiText on: 'abc' , String lf , 'def') paragraphs collect: [ :each | each line ].
+lines first lastCaret index. "4"
+lines last firstCaret index. "5"
+```
+
+When a line is cut after a space, `lastCaret` is after the space. This is the
+same place in the string as the beginning of the next line, but another place on
+the screen.
 
 The caret does not stop between a letter and a mark that sits on it. For emoji
 and other characters made of several code points, load the group `Wrapping` and

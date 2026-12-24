@@ -136,10 +136,10 @@ A mark inside the name that has no end cannot reach the text after it.
 
 ## In the inspector
 
-Inspect a `BidiText`, a `BidiParagraph` or a `BidiLine`. The pane "Text" is the
-view. The pane "Levels" has a line for each character: its type, its level, the
-rule that gave this level, and what each rule changed. The names of the rules
-are those of [UAX #9](https://www.unicode.org/reports/tr9/), and each one is
+Inspect a `BidiParagraph`. The pane "Text" is the view. The pane "Levels" has a
+line for each character: its type, its level, the rule that gave this level, and
+what each rule changed. A `BidiText` has only the pane "Text", and a `BidiLine`
+only the pane "Levels". The names of the rules are those of [UAX #9](https://www.unicode.org/reports/tr9/), and each one is
 also the name of a method, such as `ruleW4` in `BidiIsolatingRunSequence`.
 
 ![The levels of a paragraph](images/levels.png)

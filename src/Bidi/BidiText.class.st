@@ -110,6 +110,20 @@ BidiText >> paragraphs [
 	^ paragraphs ifNil: [ paragraphs := self ruleP1 ]
 ]
 
+{ #category : 'accessing' }
+BidiText >> paragraphsForEditor [
+	"Answer the paragraphs, and one more that is empty when a line feed ends the string. For rule P1 the line feed is the end of the last paragraph and nothing comes after it, but an editor shows a new line there, for the caret."
+
+	| last |
+	last := self paragraphs last.
+	last endOfText = last stop ifTrue: [ ^ self paragraphs ].
+	^ self paragraphs copyWith: (BidiParagraph
+			   on: string
+			   from: string size + 1
+			   to: string size
+			   level: requestedLevel)
+]
+
 { #category : 'printing' }
 BidiText >> printOn: aStream [
 

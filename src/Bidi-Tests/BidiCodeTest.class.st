@@ -89,6 +89,21 @@ BidiCodeTest >> testImageHasNoProblem [
 ]
 
 { #category : 'tests - marks' }
+BidiCodeTest >> testInvisibleLetter [
+	"Pharo takes four invisible characters for letters, those that fill a place in Korean script. So a variable can have a name that nobody sees. The code compiles, and the check finds it."
+
+	#( 16r115F 16r1160 16r3164 16rFFA0 ) do: [ :codePoint |
+			| source |
+			source := '| {1} | {1} := 3. {1} + 1' format: { (self mark: codePoint) }.
+			self
+				assert: (OpalCompiler new
+						 source: source;
+						 evaluate)
+				equals: 4.
+			self assert: (BidiCode on: source) problems size equals: 3 ]
+]
+
+{ #category : 'tests - marks' }
 BidiCodeTest >> testMarkAtTheEndOfALineOfAComment [
 	"The effect of a mark ends with its line."
 
@@ -198,6 +213,17 @@ BidiCodeTest >> testSameCommentsAsTheParser [
 					         ((method ast allComments collect: [ :each | each sourceInterval ]) sorted: [ :a :b | a first <= b first ]) do: [
 						         :comment | stream nextPutAll: (source copyFrom: comment first + 1 to: comment last - 1) ] ].
 			self assert: (here reject: [ :each | each isSeparator ]) equals: (there reject: [ :each | each isSeparator ]) ]
+]
+
+{ #category : 'tests - marks' }
+BidiCodeTest >> testSoftHyphen [
+	"This is the only invisible character that fits in one byte, so the string can be a ByteString."
+
+	| hyphen |
+	hyphen := self mark: 16rAD.
+	self assert: (self descriptionsOf: 'foo' , hyphen , 'bar ^ 1') equals: #( 'SHY stands outside comments and strings' ).
+	self assertEmpty: (self descriptionsOf: 'foo "' , hyphen , '" ^ ''' , hyphen , '''').
+	self assert: ((0 to: 255) select: [ :each | (BidiMarkFinder on: each asCharacter asString) hasMarks ]) asArray equals: #( 16rAD )
 ]
 
 { #category : 'tests - marks' }
