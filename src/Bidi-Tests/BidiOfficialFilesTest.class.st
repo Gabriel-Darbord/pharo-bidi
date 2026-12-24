@@ -31,7 +31,7 @@ BidiOfficialFilesTest >> check: aString level: aLevelOrNil levels: levels order:
 	^ paragraph
 ]
 
-{ #category : 'running' }
+{ #category : 'accessing' }
 BidiOfficialFilesTest >> defaultTimeLimit [
 
 	^ 30 minutes
