@@ -5,7 +5,7 @@ I have short texts in Arabic and in Hebrew, for the examples and the tests. Each
 - The Universal Declaration of Human Rights, in the plain text of the project ""UDHR in XML"", https://efele.net/udhr
 
 ```smalltalk
-(BidiParagraph on: BidiSamples titleInArabic) line runs size. ""5""
+(BidiParagraph on: BidiSamples titleInArabic) line runs size. ""3""
 (BidiParagraph on: BidiSamples hebrewArticle) isRightToLeft. ""true""
 ```
 

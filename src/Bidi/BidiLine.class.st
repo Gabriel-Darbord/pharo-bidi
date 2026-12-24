@@ -6,7 +6,7 @@ There are two kinds of places. A place in the string is an index in the whole st
 ```smalltalk
 | line |
 line := (BidiParagraph rightToLeftOn: 'abc 12') line.
-line runs size. ""3""
+line runs size. ""1""
 line visualIndexOf: 1. ""1""
 (BidiParagraph rightToLeftOn: '1 2') line visualString. ""'2 1'""
 ```

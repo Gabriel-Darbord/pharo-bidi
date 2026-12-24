@@ -15,15 +15,17 @@ BaselineOfBidi >> baseline: spec [
 	spec for: #common do: [
 			spec
 				package: 'Bidi' with: [ spec postLoadDoIt: #resetCharacters ];
+				package: 'Bidi-Code' with: [ spec requires: #( 'Bidi' ) ];
 				package: 'Bidi-View' with: [ spec requires: #( 'Bidi' ) ];
 				package: 'Bidi-Generator' with: [ spec requires: #( 'Bidi' ) ];
-				package: 'Bidi-Tests' with: [ spec requires: #( 'Bidi-Generator' 'Bidi-View' ) ].
+				package: 'Bidi-Tests' with: [ spec requires: #( 'Bidi-Generator' 'Bidi-Code' 'Bidi-View' ) ].
 			spec
 				group: 'Core' with: #( 'Bidi' );
+				group: 'Code' with: #( 'Bidi-Code' );
 				group: 'View' with: #( 'Bidi-View' );
 				group: 'Generator' with: #( 'Bidi-Generator' );
 				group: 'Tests' with: #( 'Bidi-Tests' );
-				group: 'default' with: #( 'Core' 'View' ) ]
+				group: 'default' with: #( 'Core' 'Code' 'View' ) ]
 ]
 
 { #category : 'actions' }

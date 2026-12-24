@@ -19,7 +19,7 @@ BidiComparisonTest >> cases [
 	^ BidiComparison readFrom: name asFileReference
 ]
 
-{ #category : 'running' }
+{ #category : 'accessing' }
 BidiComparisonTest >> defaultTimeLimit [
 
 	^ 20 minutes
