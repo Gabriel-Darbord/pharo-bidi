@@ -100,7 +100,7 @@ BidiRandomLinesTest >> testSelectionCoversTheChosenCharacters [
 			last := first + (random nextInteger: line stop - first + 1) - 1.
 			ranges := line visualRangesFrom: first to: last.
 			covered := ranges flatCollect: [ :range | range collect: [ :each | line stringIndexAt: each ] ].
-			self assert: covered asSortedCollection asArray equals: (first to: last) asArray.
+			self assert: covered asArray sorted equals: (first to: last) asArray.
 			"The ranges go from left to right and never touch."
 			ranges overlappingPairsDo: [ :one :next | self assert: one last + 1 < next first ] ]
 ]
@@ -112,7 +112,7 @@ BidiRandomLinesTest >> testThereAndBack [
 	self randomLinesDo: [ :line |
 			| visualIndexes |
 			visualIndexes := (line start to: line stop) collect: [ :index | line visualIndexOf: index ].
-			self assert: visualIndexes asSortedCollection asArray equals: (1 to: line size) asArray.
+			self assert: visualIndexes sorted equals: (1 to: line size) asArray.
 			self assert: (visualIndexes collect: [ :each | line stringIndexAt: each ]) equals: (line start to: line stop) asArray.
 			self assert: (line visualOrder collect: [ :index | line visualIndexOf: index ]) equals: (1 to: line size) asArray ]
 ]
@@ -121,13 +121,13 @@ BidiRandomLinesTest >> testThereAndBack [
 BidiRandomLinesTest >> testVisualStringHasTheDrawnCharacters [
 
 	self randomLinesDo: [ :line |
-			| drawn mirror |
-			drawn := (line start to: line stop) reject: [ :index | line paragraph isHidden: index ].
-			mirror := BidiCharacters current.
-			self assert: line visualString asSortedCollection asArray equals: (drawn collect: [ :index |
-						 | character |
-						 character := line paragraph string at: index.
-						 (line levelAt: index) odd
-							 ifTrue: [ (mirror mirrorOf: character) ifNil: [ character ] ]
-							 ifFalse: [ character ] ]) asSortedCollection asArray ]
+			| drawn characters |
+			characters := BidiCharacters current.
+			drawn := (line start to: line stop) reject: [ :index | line paragraph isHidden: index ] thenCollect: [ :index |
+					         | character |
+					         character := line paragraph string at: index.
+					         (line levelAt: index) odd
+						         ifTrue: [ (characters mirrorOf: character) ifNil: [ character ] ]
+						         ifFalse: [ character ] ].
+			self assert: line visualString asArray sorted equals: drawn sorted ]
 ]

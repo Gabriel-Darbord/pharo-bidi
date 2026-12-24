@@ -11,7 +11,7 @@ There are three kinds:
 | mark |
 mark := (BidiMarkFinder on: 'user ' , 16r202E asCharacter asString , 'nimda') marks first.
 mark index. ""6""
-mark name. ""'RLO'""
+mark name. ""#RLO""
 mark isTerminated. ""false""
 ```
 "

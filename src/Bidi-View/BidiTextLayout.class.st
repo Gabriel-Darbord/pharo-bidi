@@ -10,7 +10,7 @@ layout lines size. ""1""
 
 I am an example of what an editor does with a `BidiLine`, small enough to read. I draw character by character, without a shaping engine: the Arabic letters are in the right order, but they do not join.
 
-I cut lines at spaces. For all the other rules, give a block to `cutLinesWith:`. It takes a paragraph and answers the places after which to cut. The package Bidi-Wrapping has one.
+I cut lines at spaces. For all the other rules, give a block to `cutLinesWith:`. It takes a paragraph and answers the places after which to cut. `placesToCutForWidth:measuredBy:`, in the package Bidi-Wrapping, answers them.
 "
 Class {
 	#name : 'BidiTextLayout',

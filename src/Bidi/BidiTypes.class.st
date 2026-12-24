@@ -10,7 +10,7 @@ A type is a small integer, so that the types of a text fit in a ByteArray. The o
 
 ```smalltalk
 BidiTypes nameOf: 4. ""#EN""
-BidiTypes names size. ""23""
+BidiTypes typeNames size. ""23""
 ```
 "
 Class {
