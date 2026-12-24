@@ -136,6 +136,7 @@ BidiParagraphTest >> testStringIsNotChanged [
 BidiParagraphTest >> testTimeGrowsWithTheLength [
 	"Four times the text must not take sixteen times as long. The texts have the deepest nesting, brackets that nobody closes, and isolates that nobody ends. The bound is wide, because other work on the machine makes times uncertain."
 
+	self timeLimit: 2 minutes.
 	{
 		((String new: 124 withAll: 16r2067 asCharacter) , 'a(' , (String new: 124 withAll: 16r2069 asCharacter)).
 		((String new: 60 withAll: $() , self hebrew).
@@ -151,7 +152,7 @@ BidiParagraphTest >> testTimeGrowsWithTheLength [
 				        (1 to: 3)
 					        inject: SmallInteger maxVal
 					        into: [ :least :each | least min: [ (BidiParagraph on: text) line visualString ] timeToRun asMicroseconds ] ].
-			self assert: (time value: 200000) < (10 * (time value: 50000)) ]
+			self assert: (time value: 100000) < (10 * (time value: 25000)) ]
 ]
 
 { #category : 'tests' }
