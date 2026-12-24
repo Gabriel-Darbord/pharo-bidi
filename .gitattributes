@@ -1,0 +1,4 @@
+# Pharo on Windows writes the sources with CRLF. The repository keeps LF.
+* text=auto eol=lf
+# Files of others, kept byte for byte.
+data/** -text linguist-vendored
